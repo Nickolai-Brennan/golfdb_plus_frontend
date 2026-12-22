@@ -1,0 +1,12 @@
+name: Verify integrated GolfDB+ stack
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  integration:
+    uses: Nickolai-Brennan/golfdb_plus_backstage/.github/workflows/stack-ci.yml@main
+    with:
+      frontend_ref: ${{ github.sha }}
