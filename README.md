@@ -1,15 +1,23 @@
 # GolfDB+ Frontend
 
-Independent React + TypeScript + Vite frontend. It uses a single allowlisted same-origin Vercel rewrite for FastAPI process health and provides links to the existing authenticated Backstage developer portal and API reference.
+Minimal React + TypeScript + Vite application shell. No demo content,
+directory placeholders, customer data, status cards or automatic API requests.
+The Backstage link preserves access to the separately authenticated portal.
 
-## Install and verify
+The existing public liveness client and exact /api/health Vite/Vercel rewrite
+are retained for integration testing. The current target is the legacy
+developer FastAPI deployment; the independently deployed backend must pass
+authenticated parity checks before any production URL is changed.
+
+## Development
+
 ```bash
 npm ci
 npm test
+npm run typecheck
 npm run build
 npm run dev
 ```
 
-Production: import this repository into the existing golfdbplus Vercel team, select Vite and main, and use the committed vercel.json. No token or database URL belongs in client code. API health route: /api/health. Process health does not verify database readiness.
-
-Customer player/course/event/shot APIs and customer authentication are not provided by the existing developer backend. Implement authorized customer contracts separately before adding customer data access. Never proxy the developer API's protected /api/v1/data-ops routes to unauthenticated clients. Each backend remains independently deployed. Manual Refresh avoids persistent polling and free-host cold starts may require a retry.
+Never add database credentials or privileged API tokens to browser code.
+Protected developer API routes are not available to unauthenticated clients.
