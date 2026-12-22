@@ -1,23 +1,23 @@
 # GolfDB+ Frontend
 
-Minimal React + TypeScript + Vite application shell. No demo content,
-directory placeholders, customer data, status cards or automatic API requests.
-The Backstage link preserves access to the separately authenticated portal.
-
-The existing public liveness client and exact /api/health Vite/Vercel rewrite
-are retained for integration testing. The current target is the legacy
-developer FastAPI deployment; the independently deployed backend must pass
-authenticated parity checks before any production URL is changed.
+Minimal React + TypeScript + Vite application shell. Keep this repository
+independent of the FastAPI and Backstage repositories.
 
 ## Development
 
 ```bash
 npm ci
 npm test
-npm run typecheck
 npm run build
-npm run dev
+npm run dev -- --port 5173 --strictPort
 ```
 
-Never add database credentials or privileged API tokens to browser code.
-Protected developer API routes are not available to unauthenticated clients.
+Local API health proxies to the independent backend at http://127.0.0.1:8000;
+local Backstage navigation points to http://localhost:3000. To change these
+public origins, export GOLFDB_API_ORIGIN (Vite server proxy) and
+VITE_BACKSTAGE_URL (public browser link) before starting Vite.
+Production's existing exact public health rewrite is unchanged. Never
+expose protected developer routes, database credentials or API tokens in Vite.
+
+For all three repositories together, use the stack launcher and CI workflow
+in [golfdb_plus_backstage](https://github.com/Nickolai-Brennan/golfdb_plus_backstage).
