@@ -1,0 +1,46 @@
+import {test} from 'node:test';
+import assert from 'node:assert/strict';
+import {generateKeyPair,SignJWT,exportJWK,createLocalJWKSet} from 'jose';
+import {ServingCache,ServingError} from './cache.ts';
+import {adaptUpstream,parseQuery,validateEnvelope,policy,type ServingQuery} from './contracts.ts';
+import {makeGateway} from '../../server/serving-gateway.ts';
+const q:ServingQuery={resource:'models',limit:25,offset:0};
+const rows=[{model_key:'demo-model',owner_schema:'private_schema'}];
+const envelope=()=>adaptUpstream(q,rows);
+const json=(data:unknown,status=200)=>new Response(JSON.stringify(data),{status,headers:{'content-type':'application/json'}});
+test('strict query and model projection; reject duplicate, mismatch and malformed rows',()=>{
+ assert.throws(()=>parseQuery(new URLSearchParams('resource=models&limit=201')));
+ assert.throws(()=>parseQuery(new URLSearchParams('resource=models&season=2027')));
+ assert.throws(()=>parseQuery(new URLSearchParams('resource=models&resource=shots')));
+ assert.deepEqual(envelope().rows,[{model_id:'demo-model',model_name:'demo-model',version:null,validation_status:null}]);
+ assert.throws(()=>adaptUpstream(q,[...rows,...rows]));
+ assert.throws(()=>validateEnvelope({...q,offset:25},envelope()));
+ assert.throws(()=>adaptUpstream({resource:'players',limit:25,offset:0},[{player_id:'p'}]));
+});
+test('cache coalesces, expires, falls back only within limit, and isolates tokens',async()=>{
+ let now=1000,calls=0,status=200;const cache=new ServingCache(()=>now,2,async()=>{calls++;return json(envelope(),status)});
+ const expires=9_999_999;
+ await Promise.all([cache.get(q,'token-a',expires),cache.get(q,'token-a',expires)]);
+ assert.equal(calls,1);assert.equal((await cache.get(q,'token-a',expires)).status,'cache');
+ now+=policy.models.ttl+1;status=502;assert.equal((await cache.get(q,'token-a',expires)).status,'stale');
+ status=503;await assert.rejects(cache.get(q,'token-a',expires,true),{status:503});
+ status=200;await cache.get(q,'token-b',expires);assert.equal(calls,4);
+ status=401;await assert.rejects(cache.get(q,'token-b',expires,true),{status:401});assert.equal(cache.stats().entries,0);
+ await assert.rejects(cache.get(q,'token-b',now),ServingError);
+});
+test('gateway validates JWT issuer, audience, signature, scopes and explicit resource grants',async()=>{
+ const {publicKey,privateKey}=await generateKeyPair('RS256');
+ const resolver=createLocalJWKSet({keys:[{...await exportJWK(publicKey),kid:'test',alg:'RS256'}]});
+ const env={GOLFDB_AUTH_ISSUER:'https://issuer.example/',GOLFDB_AUTH_AUDIENCE:'golfdb-api',GOLFDB_AUTH_CLIENT_ID:'browser',GOLFDB_AUTH_JWKS_URL:'https://issuer.example/jwks',GOLFDB_API_ORIGIN:'https://backend.example',DATA_OPS_API_TOKEN:'server-only-token-'.repeat(3),GOLFDB_SERVING_ENABLED:'models'};
+ const token=(scope:string,audience='golfdb-api',exp='5m')=>new SignJWT({scope}).setProtectedHeader({alg:'RS256',kid:'test'}).setIssuer(env.GOLFDB_AUTH_ISSUER).setSubject('fixture-user').setAudience(audience).setIssuedAt().setExpirationTime(exp).sign(privateKey);
+ let calls=0;
+ const gateway=makeGateway(env,async(url,init)=>{calls++;assert.equal(String(url),'https://backend.example/api/v1/data-ops/models?limit=25&offset=0');assert.equal(new Headers(init?.headers).get('Authorization'),'Bearer '+env.DATA_OPS_API_TOKEN);return json(rows)},resolver);
+ const req=(access?:string,resource='models')=>new Request('https://frontend.example/api/serving?resource='+resource+'&limit=25',{headers:access?{Authorization:'Bearer '+access}:{}});
+ assert.equal((await gateway(req())).status,401);
+ assert.equal((await gateway(req(await token('openid')))).status,403);
+ assert.equal((await gateway(req(await token('golfdb:read:models','wrong')))).status,401);
+ assert.equal((await gateway(req(await token('golfdb:read:models','golfdb-api','-2m')))).status,401);
+ assert.equal((await gateway(req(await token('golfdb:read:players'),'players'))).status,503);
+ const result=await gateway(req(await token('golfdb:read:models')));assert.equal(result.status,200);assert.equal(calls,1);
+ assert.match(result.headers.get('cache-control')!,/no-store/);assert.equal((await result.text()).includes('private_schema'),false);
+});

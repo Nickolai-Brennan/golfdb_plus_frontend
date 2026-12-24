@@ -4,3 +4,6 @@ dist/
 .env
 .env.*
 !.env.example
+
+.storybook/node_modules/
+storybook-static/

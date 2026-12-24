@@ -1,0 +1,20 @@
+import type { Meta, StoryObj } from '@storybook/react-vite';
+import { AssetRenderer } from '../../src/component-assets/AssetRenderer';
+import { AssetStudio } from '../../src/component-assets/AssetStudio';
+import { readyAssets, assetById } from '../../src/component-assets/registry';
+const meta = {title:'GolfDB+/Asset gallery',component:AssetRenderer,args:{asset:readyAssets[0],title:'',state:'ready'},
+ argTypes:{asset:{control:'select',options:readyAssets.map(a=>a.id),mapping:Object.fromEntries(readyAssets.map(a=>[a.id,a]))},state:{control:'select',options:['ready','loading','empty','error','stale']}}} satisfies Meta<typeof AssetRenderer>;
+export default meta;
+type Story=StoryObj<typeof meta>;
+export const Gallery:Story={render:()=> <div style={{display:'grid',gridTemplateColumns:'repeat(auto-fit,minmax(260px,1fr))',gap:16}}>{readyAssets.map(a=><AssetRenderer key={a.id} asset={a}/>)}</div>};
+export const Banner:Story={args:{asset:assetById('CA-01.01')!}};
+export const Schedule:Story={args:{asset:assetById('CA-02.01')!}};
+export const TradingCard:Story={args:{asset:assetById('CA-03.04')!}};
+export const Leaderboard:Story={args:{asset:assetById('CA-06.01')!}};
+export const CaddyZone:Story={args:{asset:assetById('CA-08.07')!}};
+export const Forecast:Story={args:{asset:assetById('CA-10.02')!}};
+export const Loading:Story={args:{state:'loading'}};
+export const Empty:Story={args:{state:'empty'}};
+export const ErrorState:Story={args:{state:'error'}};
+export const Stale:Story={args:{state:'stale'}};
+export const Builder:Story={render:()=> <AssetStudio/>};

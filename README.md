@@ -25,3 +25,21 @@ in [golfdb_plus_backstage](https://github.com/Nickolai-Brennan/golfdb_plus_backs
 ## Full-stack verification
 
 A push to `main` calls the shared [GolfDB+ integrated stack workflow](https://github.com/Nickolai-Brennan/golfdb_plus_backstage/actions/workflows/stack-ci.yml) using this repository's exact commit. You can also run **Verify integrated GolfDB+ stack** manually. For coordinated pre-merge revisions, use the central workflow's explicit frontend/backend ref inputs. This is a read-only test workflow, not a production deployment.
+
+## Component Assets Library
+
+Open the **Assets** link or `/#/assets` for the catalog, visual gallery and local page builder. See [component asset documentation](docs/component-assets.md). Demonstrations use synthetic fixtures by default; imported and backend data are labeled separately.
+
+```bash
+npm run storybook
+npm run build:storybook
+```
+
+V0.2 adds drag-and-drop composition, a CodeMirror editor, all 228 fixture-backed asset definitions, validated data imports and opt-in local schedule binding. See [data connection instructions](docs/component-assets.md#local-authorized-gateway-only). Production service tokens must never be exposed through browser environment variables.
+
+## Serving & Cache
+
+Open **Data** or `/#/data` for authenticated catalog access and query-cache
+controls. The gateway and resource contracts are implemented; production
+identity-provider setup and upstream verification remain required.
+See [serving and cache configuration](docs/frontend-serving-cache.md).
