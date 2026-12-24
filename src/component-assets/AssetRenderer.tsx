@@ -1,48 +1,57 @@
-import type { ReactNode } from 'react';
+import {useState} from 'react';
 import type { AssetDefinition } from './registry';
-import { fixture } from './fixtures';
+import { specifications, type AssetPayload } from './specs';
 import './assets.css';
-
-const signed=(n:number)=>n>0?'+'+n:String(n);
-function Metrics({items}:{items:readonly (readonly [string,string])[]}){return <dl className="ga-metrics">{items.map(([key,value])=><div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>}
-function Bars({items}:{items:readonly (readonly [string,number])[]}){return <div className="ga-bars">{items.map(([label,n])=><div key={label}><span>{label}</span><meter min={0} max={100} value={n} aria-label={label}/><strong>{n}</strong></div>)}</div>}
-function Player({index=0,trading=false}:{index?:number;trading?:boolean}){const p=fixture.players[index];return <div className={trading?'ga-trading':'ga-player'}><div className="ga-player-head"><span className="ga-avatar" aria-hidden="true">{p.initials}</span><div><strong>{p.name}</strong><small>{p.country} · Demo player</small></div><b className="ga-score">{p.rating}<small>Rating</small></b></div>{trading&&<Bars items={['Power','Accuracy','Approach','Putting'].map((n,i)=>[n,p.attrs[i]])}/>}</div>}
-function Leaderboard({ranking=false}:{ranking?:boolean}){return <table className="ga-table"><thead><tr><th scope="col">Pos</th><th scope="col">Player</th><th scope="col">{ranking?'Rating':'Score'}</th></tr></thead><tbody>{fixture.players.map(p=><tr key={p.name}><td>{p.rank}</td><td>{p.name}</td><td>{ranking?p.rating:signed(p.score)}</td></tr>)}</tbody></table>}
-function ShotMap({zone=false}:{zone?:boolean}){return <svg role="img" aria-label={zone?'Illustrative shot locations with green and yellow target zones':'Illustrative shot dispersion map'} viewBox="0 0 100 90" className="ga-map"><rect width="100" height="90" rx="4" fill="#183d2b"/><path d="M20 90 Q10 52 35 25 L38 0 H69 L81 35 Q60 68 82 90Z" fill="#669361"/><ellipse cx="53" cy="19" rx="20" ry="12" fill="#a5bd83"/><ellipse cx="27" cy="27" rx="8" ry="5" fill="#d7c391"/>{zone&&<><ellipse cx="51" cy="50" rx="23" ry="19" fill="#e9c64b" fillOpacity=".45" stroke="#ffdf68"/><ellipse cx="51" cy="50" rx="12" ry="10" fill="#2cbf83" fillOpacity=".8" stroke="#aef3c6"/></>}{fixture.shots.map(([x,y],i)=><circle key={i} cx={x} cy={y} r="1.7" fill="#fff"/>)}<path d="M50 85 Q28 70 51 50" stroke="white" fill="none" strokeDasharray="2 2"/><circle cx="50" cy="85" r="2" fill="#fff"/></svg>}
-function Tracer(){return <><svg role="img" aria-label="Illustrative flight arc, 315 yards carry and 127 foot apex" viewBox="0 0 320 140" className="ga-chart"><path d="M12 125 H308 M12 85 H308 M12 45 H308" stroke="currentColor" opacity=".15"/><path d="M15 125 Q150 -47 305 125" stroke="#4aad83" strokeWidth="3" fill="none"/><circle cx="305" cy="125" r="4" fill="#4aad83"/><text x="147" y="35" fontSize="12" fill="currentColor" textAnchor="middle">127 ft apex</text><text x="160" y="138" fontSize="11" fill="currentColor" textAnchor="middle">315 yd carry</text></svg><Metrics items={fixture.metrics}/></>}
-function Trend(){return <><svg role="img" aria-label="Synthetic strokes gained trend increasing from 0.6 to 2.6" viewBox="0 0 300 100" className="ga-chart"><path d="M5 95 H295 M5 50 H295 M5 5 H295" stroke="currentColor" opacity=".15"/><polyline points={fixture.trend.map((n,i)=>[8+i*47,95-n*32].join(',')).join(' ')} stroke="#4aad83" fill="none" strokeWidth="3"/></svg><Metrics items={fixture.trend.map((n,i)=>['R'+(i+1),signed(n)])}/></>}
-function Schedule({multiple=false}:{multiple?:boolean}){const e=fixture.event;return <><strong className="ga-feature-title">{e.name}</strong><p>{e.dates}</p><p>{e.course}</p><small>{e.location}</small>{multiple&&<ul className="ga-list"><li>August · Ridge Open</li><li>September · Lakeside Classic</li></ul>}</>}
-
-export function AssetRenderer({asset,title='',state='ready'}:{asset:AssetDefinition;title?:string;state?:'ready'|'loading'|'empty'|'error'|'stale'}){
- let content:ReactNode;
- if(state==='loading')content=<p role="status">Loading asset…</p>;
- else if(state==='empty')content=<p role="status">No observations available.</p>;
- else if(state==='error')content=<p role="alert">Asset data unavailable. Try again later.</p>;
- else switch(asset.kind){
- case 'hero':content=<div className="ga-hero"><span>GOLFDB+</span><h3>Beyond the scorecard.</h3><p>Explore shot intelligence, course strategy and competitive performance.</p></div>;break;
- case 'banner':content=<p className="ga-banner">Research update · Explore the component library and shot analytics.</p>;break;
- case 'schedule':content=<Schedule multiple={asset.id==='CA-02.06'}/>;break;
- case 'countdown':content=<><strong>Opening round</strong><Metrics items={[['Days','12'],['Hours','08'],['Minutes','34']]}/><small>Static example countdown</small></>;break;
- case 'player':case 'trading':content=<Player trading={asset.kind==='trading'}/>;break;
- case 'event':content=<><Schedule/><Metrics items={[['Purse',fixture.event.purse],['Field','144 players'],['Par','72']]}/></>;break;
- case 'course':content=<><strong className="ga-feature-title">{fixture.event.course}</strong><Metrics items={[['Par','72'],['Length','7,350 yd'],['Difficulty','86 / 100']]}/><Bars items={[['Accuracy',88],['Approach',96],['Short game',92]]}/></>;break;
- case 'scorecard':content=<div className="ga-scroll"><table className="ga-table"><thead><tr><th>Hole</th>{fixture.holes.map((_,i)=><th key={i} scope="col">{i+1}</th>)}</tr></thead><tbody><tr><th scope="row">Par</th>{fixture.holes.map((n,i)=><td key={i}>{n}</td>)}</tr></tbody></table></div>;break;
- case 'leaderboard':case 'rankings':content=<Leaderboard ranking={asset.kind==='rankings'}/>;break;
- case 'ticker':content=<div className="ga-ticker">{fixture.players.map(p=><div key={p.name}><small>{p.rank} · {p.name}</small><strong>{signed(p.score)}</strong></div>)}</div>;break;
- case 'shotmetrics':content=<Metrics items={fixture.metrics}/>;break;
- case 'metric':content=<><p>Field driving distance</p><strong className="ga-big">298.4 <small>yd</small></strong><p>+4.1 yd vs prior fixture period</p></>;break;
- case 'trend':content=<Trend/>;break;
- case 'sg':content=<Metrics items={[['Off tee','+0.6'],['Approach','+1.2'],['Around green','+0.3'],['Putting','+0.4']]}/>;break;
- case 'tracer':content=<Tracer/>;break;
- case 'dispersion':case 'zone':content=<><ShotMap zone={asset.kind==='zone'}/>{asset.kind==='zone'&&<p><span className="ga-dot green"/> Green zone · <span className="ga-dot yellow"/> Yellow zone</p>}<small>{fixture.shots.length} synthetic shots; illustrative boundaries only</small></>;break;
- case 'forecast':content=<><Player/><p>Projected finish T8</p><Bars items={fixture.forecast}/><small>Illustrative probabilities (%) — not a model forecast</small></>;break;
- case 'range':content=<><p>Expected round outcome</p><div className="ga-range"><span>Floor +2</span><b>Expected −2</b><span>Ceiling −6</span></div><small>Illustrative outcomes, not calibrated bounds</small></>;break;
- case 'article':content=<><strong className="ga-feature-title">Measuring approach quality</strong><p>Explore how distance, lie and expected strokes inform a shot-quality baseline.</p><small>Sample editorial excerpt</small></>;break;
- case 'formula':content=<><strong>Strokes gained</strong><p className="ga-equation">E(start) − E(end) − 1</p><p>Example: 3.8 − 2.4 − 1 = +0.4</p></>;break;
- case 'coverage':content=<><Metrics items={[['Expected','100'],['Observed','92'],['Missing','8']]}/><progress value="92" max="100" aria-label="Fixture coverage 92 percent"/><p>92% synthetic data coverage</p></>;break;
- case 'membership':content=<><strong className="ga-feature-title">Research membership</strong><p>Proposed access to model documentation, baselines and data exploration.</p><small>No purchase or subscription offered in this preview.</small></>;break;
- case 'collection':content=<div className="ga-ticker">{fixture.players.map((p,i)=><Player key={p.name} index={i}/>)}</div>;break;
- default:content=<p>Planned asset — no implementation yet.</p>;
- }
- return <section className="ga-asset" aria-label={title||asset.name}><header><h3>{title||asset.name}</h3><span className="ga-fixture">FIXTURE</span></header>{state==='stale'&&<p role="status">Stale sample — last fixture snapshot</p>}{content}</section>;
+type Value=AssetPayload['values'][number];
+export type AssetState='ready'|'loading'|'empty'|'error'|'stale';
+export type Provenance='FIXTURE'|'IMPORTED'|'BACKEND';
+const numeric=(rows:Value[])=>rows.map(v=>Number(v.value));
+function Metrics({rows}:{rows:Value[]}){return <dl className="ga-metrics">{rows.map(r=><div key={r.label}><dt>{r.label}</dt><dd dir="auto">{r.value}</dd></div>)}</dl>}
+function DataTable({rows}:{rows:Value[]}){const [filter,setFilter]=useState(''),[reverse,setReverse]=useState(false);const shown=rows.filter(r=>(r.label+' '+r.value).toLowerCase().includes(filter.toLowerCase()));return <><div className="ga-mini-controls"><input aria-label="Filter rows" placeholder="Filter rows" value={filter} onChange={e=>setFilter(e.target.value)}/><button onClick={()=>setReverse(!reverse)} aria-pressed={reverse}>Reverse order</button></div><div className="ga-scroll"><table className="ga-table"><thead><tr><th scope="col">Item</th><th scope="col">Value</th></tr></thead><tbody>{(reverse?[...shown].reverse():shown).map(r=><tr key={r.label}><th scope="row">{r.label}</th><td>{r.value}</td></tr>)}</tbody></table>{!shown.length&&<p>No matching rows.</p>}</div></>}
+function Carousel({rows}:{rows:Value[]}){const [index,setIndex]=useState(0);const i=Math.min(index,rows.length-1);return <div className="ga-slide"><small>{i+1} / {rows.length}</small><strong>{rows[i]?.label}</strong><p>{rows[i]?.value}</p><div className="ga-mini-controls"><button disabled={i===0} onClick={()=>setIndex(i-1)}>Previous</button><button disabled={i>=rows.length-1} onClick={()=>setIndex(i+1)}>Next</button></div></div>}
+function Bars({rows}:{rows:Value[]}){return <div className="ga-bars">{rows.map(r=><div key={r.label}><span>{r.label}</span><meter min={0} max={100} value={Number(r.value)} aria-label={r.label}/><strong>{r.value}</strong></div>)}</div>}
+function Chart({rows}:{rows:Value[]}){const [mode,setMode]=useState<'line'|'bar'>('line');const nums=numeric(rows),lo=Math.min(...nums,0),hi=Math.max(...nums,0),span=hi-lo||1;const xy=nums.map((n,i)=>[20+i*280/Math.max(1,nums.length-1),125-100*(n-lo)/span]);const baseline=125-100*(0-lo)/span;return <><div className="ga-mini-controls"><button aria-pressed={mode==='line'} onClick={()=>setMode('line')}>Line</button><button aria-pressed={mode==='bar'} onClick={()=>setMode('bar')}>Bars</button></div><svg role="img" aria-label="Chart; values listed below" viewBox="0 0 320 140" className="ga-chart"><path d="M20 125 H300 M20 75 H300 M20 25 H300" stroke="currentColor" opacity=".15"/>{mode==='line'?<polyline points={xy.map(p=>p.join(',')).join(' ')} stroke="#4aad83" fill="none" strokeWidth="3"/>:xy.map(([x,y],i)=><rect key={i} x={x-5} y={Math.min(y,baseline)} width="10" height={Math.abs(baseline-y)} fill="#4aad83"/>)}{xy.map(([x,y],i)=><circle key={i} cx={x} cy={y} r="3" fill="#4aad83"><title>{rows[i].label+": "+nums[i]}</title></circle>)}</svg><Metrics rows={rows}/></>}
+function Radar({rows}:{rows:Value[]}){const point=(n:number,i:number)=>[100+80*n/100*Math.sin(i*2*Math.PI/rows.length),100-80*n/100*Math.cos(i*2*Math.PI/rows.length)];return <><svg className="ga-chart" viewBox="0 0 200 200" role="img" aria-label="Attribute radar chart; values below">{[25,50,75,100].map(n=><polygon key={n} points={rows.map((_,i)=>point(n,i).join(',')).join(' ')} fill="none" stroke="currentColor" opacity=".2"/>)}{rows.map((r,i)=><line key={r.label} x1="100" y1="100" x2={point(100,i)[0]} y2={point(100,i)[1]} stroke="currentColor" opacity=".18"/>)}<polygon points={rows.map((r,i)=>point(Number(r.value),i).join(',')).join(' ')} fill="#4aad83" fillOpacity=".35" stroke="#4aad83" strokeWidth="2"/></svg><Bars rows={rows}/></>}
+function WorldStrength({rows}:{rows:Value[]}){
+ const [active,setActive]=useState<string|null>(null);
+ // Small representative country-centroid markers over a hand-drawn schematic;
+ // no boundary precision or choropleth claim.
+ const centers:Record<string,[number,number]>={USA:[75,57],CAN:[68,34],KOR:[273,58],AUS:[279,126]};
+ return <><svg role="img" aria-label="Schematic global strength markers; exact values listed below" viewBox="0 0 320 160" className="ga-chart" style={{background:'#e7f1ef',borderRadius:8}}>
+ <g fill="#abc2b1" stroke="#90a998"><path d="M17 24 L42 11 78 12 106 26 112 49 94 70 74 73 60 62 42 55 27 39Z"/><path d="M90 78 L111 78 130 101 119 133 104 151 92 119Z"/><path d="M135 30 L153 20 175 24 180 39 164 52 145 46Z"/><path d="M147 55 L182 50 197 72 183 113 165 129 151 98Z"/><path d="M180 20 L227 11 281 24 305 42 286 63 266 66 248 87 218 65 189 50Z"/><path d="M257 110 L281 101 307 115 299 139 269 138Z"/></g>
+ {rows.map(r=>{const p=centers[r.label];return p?<g key={r.label}><circle cx={p[0]} cy={p[1]} r={active===r.label?8:5} fill="#186447" stroke="white" strokeWidth="2"/><text x={p[0]+7} y={p[1]-5} fontSize="9" fill="#143e2d">{r.label}</text></g>:null})}
+ </svg><div className="ga-mini-controls">{rows.map(r=><button key={r.label} aria-pressed={active===r.label} onClick={()=>setActive(active===r.label?null:r.label)}>{r.label} · {r.value}</button>)}</div><small>Schematic markers; no geographic boundaries or verified rankings.</small></>
+}
+function Spatial({kind,assetId,rows}:{kind:'map'|'flight'|'surface';assetId:string;rows:Value[]}){const [angle,setAngle]=useState(25),[overlay,setOverlay]=useState(true);const radians=angle*Math.PI/180;
+ const zone=assetId==='CA-08.07'||assetId==='CA-08.20';
+ const putting=assetId==='CA-08.09'||assetId==='CA-05.16';
+ function project(x:number,y:number,z:number){return [160+(x*Math.cos(radians)-y*Math.sin(radians))*1.1,140+(x*Math.sin(radians)+y*Math.cos(radians))*.35-z]}
+ const flight=Array.from({length:41},(_,i)=>{const t=i/40;return project(-120+240*t,20*Math.sin(Math.PI*t),95*4*t*(1-t)).join(',')}).join(' ');
+ const grid=(axis:number,i:number)=>Array.from({length:21},(_,j)=>{const a=-105+i*21,b=-105+j*10.5;const x=axis?a:b,y=axis?b:a;return project(x,y,25+10*Math.sin(x/45)+8*Math.cos(y/40)).join(',')}).join(' ');
+ return <><div className="ga-mini-controls">{kind==='map'?<label><input type="checkbox" checked={overlay} onChange={e=>setOverlay(e.target.checked)}/> Show overlays</label>:<label>View angle <input type="range" min="-70" max="70" value={angle} onChange={e=>setAngle(+e.target.value)}/></label>}</div>
+ <svg role="img" aria-label="Synthetic schematic, not measured geometry" viewBox="0 0 320 175" className="ga-chart" style={{background:'#183d2b',borderRadius:8}}>
+ {kind==='map'?<><path d="M105 175 Q65 95 125 55 L150 0 H220 L245 65 Q190 120 220 175Z" fill="#729b67"/><ellipse cx="184" cy="34" rx="46" ry="23" fill="#a5bd83"/><ellipse cx="125" cy="55" rx="20" ry="11" fill="#d7c391"/>{overlay&&<>{zone&&<><ellipse cx="170" cy="99" rx="49" ry="31" fill="#e9c64b" opacity=".65"/><ellipse cx="170" cy="99" rx="26" ry="17" fill="#1c9b64"/></>}{putting?<path d="M150 48 Q164 58 184 34" fill="none" stroke="white" strokeDasharray="4 3"/>:Array.from({length:13},(_,i)=><circle key={i} cx={170+Math.sin(i*2.3)*36} cy={99+Math.cos(i*1.8)*27} r="3" fill="white"/>)}<path d="M184 34 V14 l16 6 -16 6" stroke="white" fill="white"/></>}</>:kind==='flight'?<><path d="M15 148 L305 148 M30 161 L290 161" stroke="#b0c5b3" opacity=".5"/><polyline points={flight} fill="none" stroke="#a0f3ba" strokeWidth="3"/><circle cx={project(-120,0,0)[0]} cy={project(-120,0,0)[1]} r="4" fill="white"/></>:<g>{[0,1].flatMap(axis=>Array.from({length:11},(_,i)=><polyline key={axis+":"+i} points={grid(axis,i)} fill="none" stroke="#a1d6a5" opacity=".8"/>))}</g>}
+ </svg><small>Illustrative projection · geometry does not derive from displayed metrics</small><Metrics rows={rows}/></>}
+function Calculator({rows}:{rows:Value[]}){const [values,setValues]=useState(numeric(rows));const valid=values.every(v=>Number.isFinite(v)&&v>=0)&&values[2]>0;return <><div className="ga-calculator">{rows.map((r,i)=><label key={r.label}>{r.label}<input type="number" step=".1" min={i===2?.1:0} value={Number.isFinite(values[i])?values[i]:''} onChange={e=>setValues(old=>old.map((v,j)=>j===i?(e.target.value===''?NaN:Number(e.target.value)):v))}/></label>)}</div><p aria-live="polite">{valid?'SG = '+(values[0]-values[1]-values[2]).toFixed(2):'Enter valid nonnegative inputs and positive cost.'}</p></>}
+export function AssetRenderer({asset,title='',state='ready',payload,provenance='FIXTURE',error}:{asset:AssetDefinition;title?:string;state?:AssetState;payload?:AssetPayload;provenance?:Provenance;error?:string}){
+ const data=payload??specifications[asset.id].payload;const rows=data.values;
+ const body=()=>{
+ switch(asset.kind){
+ case 'banner':return <div className="ga-hero"><h3>{data.headline}</h3>{rows.map(r=><p key={r.label}><b>{r.label}</b> · {r.value}</p>)}</div>;
+ case 'profile':return <div className="ga-player"><div className="ga-player-head"><span className="ga-avatar" aria-hidden="true">{data.headline.split(' ').slice(0,2).map(x=>x[0]).join('').toUpperCase()}</span><strong>{data.headline}</strong></div><Metrics rows={rows}/></div>;
+ case 'article':return <><h4>{data.headline}</h4>{rows.map(r=><p key={r.label}>{r.value}</p>)}</>;
+ case 'table':case 'calendar':return <DataTable rows={rows}/>;
+ case 'carousel':return <Carousel rows={rows}/>;
+ case 'chart':return <Chart rows={rows}/>;
+ case 'radar':return <Radar rows={rows}/>;
+ case 'probability':return <><Bars rows={rows}/><small>Values in %; categories may overlap</small></>;
+ case 'progress':return <><strong className="ga-big">{rows[0].value}%</strong><progress value={Number(rows[0].value)} max={100} aria-label={rows[0].label}/><p>{rows[0].label}</p></>;
+ case 'range':return <><div className="ga-range">{rows.map(r=><span key={r.label}><small>{r.label}</small><b>{r.value}</b></span>)}</div><small>Displayed endpoints, not a confidence interval</small></>;
+ case 'map':if(asset.id==='CA-08.16')return <WorldStrength rows={rows}/>;
+ case 'flight':case 'surface':return <Spatial kind={asset.kind} assetId={asset.id} rows={rows}/>;
+ case 'calculator':return <Calculator key={JSON.stringify(rows)} rows={rows}/>;
+ default:return <Metrics rows={rows}/>;
+ }};
+ return <section className="ga-asset" aria-label={title||asset.name}><header><h3>{title||asset.name}</h3><span className="ga-fixture">{provenance}</span></header>
+ {state==='loading'?<p role="status">Loading asset…</p>:state==='empty'?<p role="status">No observations available.</p>:state==='error'?<p role="alert">{error||'Asset data unavailable.'}</p>:<>{state==='stale'&&<p role="status">Stale · last successful snapshot</p>}{asset.kind!=='banner'&&asset.kind!=='profile'&&asset.kind!=='article'&&<h4>{data.headline}</h4>}{body()}</>}</section>;
 }

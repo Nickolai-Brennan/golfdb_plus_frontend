@@ -1,4 +1,5 @@
 import { defineConfig } from 'vite';
+import { assetGateway } from './asset-gateway.js';
 
 // Development and CI use the separate FastAPI repo on port 8000.
 // Production's exact allowlisted rewrite remains in vercel.json.
@@ -10,7 +11,9 @@ if (!['http:', 'https:'].includes(apiOrigin.protocol) ||
 }
 
 export default defineConfig({
+  plugins: [assetGateway(apiOrigin)],
   server: {
+    watch: { ignored: ['**/storybook-static/**'] },
     proxy: {
       '/api/health': {
         target: apiOrigin.origin,

@@ -1,53 +1,56 @@
-# GolfDB+ Component Assets — v0.1.0
+# GolfDB+ Component Assets — v0.2.0
 
-## Repository audit
-Baseline: main at 7611282fee6d4143ff566d4c3a8a7e662c308ae7. Existing frontend contained only the minimal shell (main.tsx/styles.css), health client/test, Vite proxy, Vercel exact health rewrite, and CI/stack workflows. No asset gallery, feature components, design system library, or Storybook configuration existed.
+## Implemented scope
+228 stable asset IDs, 14 families, 16 reusable visual kinds. Each ID has an explicit, named synthetic fixture and a validated display-data payload rather than a planned placeholder. This is a data-driven presentation library, not 228 fully independent applications or validated scientific models. Some specialized views use schematic geometry, not aerial imagery or measured greens. The geographic strength asset uses schematic country-centroid markers and labeled comparison values; precise geospatial boundaries are pending. Live/forecast/commerce labels are demonstration concepts, never live claims. No real purchases, subscriptions or newsletter submissions.
 
-## Scope
-228 catalog entries in 14 families, 28 fixture-ready entries (26 renderer kinds); 200 planned entries. This is the first complete vertical slice, not 228 individually implemented assets. Planned entries are searchable but cannot be placed. No upstream data, live subscriptions, credentials, real predictions, or rights-dependent images. All measurements and identities are synthetic.
-
-Run from repository root:
-
+## Run
 ```sh
 npm ci
 npm test
 npm run build
-npm run dev
+npm run dev -- --host 127.0.0.1 --port 5173
 npm run storybook
 npm run build:storybook
+npx playwright install chromium
+npm run test:browser
 ```
+Use /#/assets. Existing homepage, Backstage navigation, health rewrite and repository separation are preserved.
 
-Open the Assets link or /#/assets. Storybook runs on port 6006. The existing root remains the minimal shell; Backstage link and /api/health remain unchanged. Hash navigation avoids new server rewrite rules. Fixture CSS is scoped; the studio is lazy loaded.
+## Asset matrix
+All kinds accept the typed headline + label/value payload and ready/loading/empty/error/stale states, provenance, title override, scoped theme tokens, responsive cards and keyboard-accessible native controls.
+| Kind | Presentation and interaction |
+|---|---|
+| banner | Headline and key details |
+| profile | Initial avatar and summary |
+| metrics | Responsive measurement grid |
+| table/calendar | Search, reverse order, scroll |
+| chart | Line/bar toggle, values and tooltips |
+| radar | Attribute polygon and labeled meters |
+| probability | Explicit % meters; nested categories allowed |
+| progress | Single 0–100 progress measurement |
+| range | Three ordered endpoints/center |
+| carousel | Previous/next controls |
+| map | Schematic layers with toggles |
+| flight/surface | Rotatable projected synthetic XYZ geometry |
+| calculator | Editable expected-stroke inputs |
+| article | Readable excerpt |
+ 
+## Composition
+Drag from catalog to a slot or end drop target. Drag the handle to reorder; Add, Remove, and arrow buttons provide keyboard/touch alternatives. Choose span, title and data source. Existing v1 layout JSON remains compatible. Browser storage contains layout configuration only (no imported payload or protected response). Import validates identifiers, spans, keys, source compatibility and maximum count. JSON editor is CodeMirror; apply updates only after validation. Generated React TSX can be edited and downloaded but is never evaluated or compiled in the live studio. Layout export is standalone fixture preview source.
 
-## Asset contracts
-- registry.ts: stable catalog IDs, family, renderer kind, default grid span, status, version, data provenance. Add a renderer kind and an explicit fixture mapping before changing an asset to fixture-ready.
-- fixtures.ts: synthetic entity and measurement records. No network access.
-- AssetRenderer: registry definition, optional custom title, ready/loading/empty/error/stale state. Composed local SVG charts represent fictional data, not calibrated flight or spatial models.
-- layout.ts: versioned page layout; strictly validates IDs, unique keys, width, title and item count. Import cannot execute code or supply remote URLs.
-- AssetStudio: search/filter catalog, add and remove entries, reorder via keyboard-operable buttons, resize grid span, customize title, set theme and viewport, import/export JSON, reset/clear. Layout persists in localStorage; no server writes. Theme/viewport reset on reload. Default layout starts with eight assets.
+## Data contracts
+The authoritative backend is Nickolai-Brennan/golfdb_plus_backend:
+- catalog/fastapi-openapi.json, app/main.py: GET /health (public process liveness; never claim database health).
+- app/season_schedule.py: GET /api/v1/schedule, authenticated, 15-field TournamentScheduleRow. Week boundaries are not guaranteed competition dates. Null locations and unresolved IDs remain explicit.
+- app/data_ops.py: protected service-token endpoints. Never expose service credentials or internal schema/operations data through frontend rewrites.
 
-## Component matrix
-| Family | Fixture-ready examples | Variants/states | Responsive behavior |
-|---|---|---|---|
-| Banners | Hero, news banner | Heading override; all states | Wrap content |
-| Schedule | Upcoming, season, countdown | Single/multiple sample; static countdown | Stacked metadata |
-| Players | Standard, trading, ratings | Standard/attribute bars | Fluid card |
-| Tournament | Event overview | Event facts | Responsive metric grid |
-| Course | Course overview, scorecard | Traits, par row | Horizontal table scroll |
-| Live | Leaderboard, ticker, shot metrics | Fixture only | Scroll ticker |
-| Statistics | Metric, trend, SG | Metric grid, line chart | Fluid plot |
-| Specialty | Tracer, dispersion, zone | Distinct spatial strategies | Scalable plots |
-| Rankings | GolfDB+ ranking | Rating table | Fluid row |
-| Forecast | Player forecast, outcome range | Probabilities and ranges | Flexible bars |
-| Editorial | Featured article | Sample excerpt | Wrap text |
-| Research | Formula, coverage | Worked example | Fluid content |
-| Commercial | Membership | Informational only | Wrap text |
-| Collections | Player carousel | Horizontal collection | Scroll |
+Bindings: fixture (default), imported (all assets), schedule (compatible schedule-related assets), health (API product asset). Imported display payload and schedule snapshots live in session memory and are clearly identified; an empty/missing source never quietly switches to fixtures. Schedule access is manual; cancelled requests cannot overwrite a newer request. The frontend rejects malformed backend responses or unexpected provenance. No pollers.
 
-All use scoped semantic surface/text/border/accent tokens; dark/light studio theme and keyboard-focus styles. Gallery demonstrates all ready entries. Storybook covers gallery, key examples, builder, loading/empty/error/stale states.
+### Local authorized gateway only
+Run the backend separately. Set GOLFDB_ASSET_LOCAL_API=1, GOLFDB_API_ORIGIN to local or HTTPS backend, and DATA_OPS_API_TOKEN via a secure server-side environment. Do not prefix the token with VITE_, store in browser, or commit it. Bind Vite to loopback. The exact GET /api/assets/schedule adapter rejects other methods, non-loopback clients, cross-site origins, arbitrary paths/parameters, oversized responses and redirects. It returns JSON with no-store. This is not a production authentication layer. Production has no schedule proxy or exposed token; use authorized schedule JSON imports until a session-authenticated BFF is integrated. Existing /api/health remains available.
 
-## Verification
-Run npm test and npm run build; additionally npm run build:storybook. Browser smoke and accessibility review should cover keyboard navigation, focus, imports, responsiveness, contrast and data states before production use. Current fixtures must not be connected to live views as real data. Replace fixture-only render contracts with typed production adapters after approving API/model schemas and licensing.
+## Tests and performance
+CI runs registry/contract/layout/gateway tests, SSR rendering for all assets, TypeScript and production build, and Storybook static build. The local HTTP gateway integration uses a synthetic upstream and test-only token; it does not call production. Gallery renders 24 cards per page. Asset studio and CodeMirror are independently lazy-loaded. Storybook is a development dependency. Browser smoke passed locally using headless Chromium: gallery, calculator, drag add/reorder, CodeMirror data validation, disabled gateway, schedule import, mobile overflow and layout persistence. CI now runs the browser smoke as well. Full visual/accessibility audit and deployed authenticated backend verification remain acceptance gates.
 
-## Ongoing maintenance
-Use the existing IDs; never recycle an ID. Add meaningful asset fixtures and tests for each new renderer. Keep planned entries separate. Preserve the original backend/Backstage repository boundaries and API rewrite. Use an opt-in gallery, not a replacement homepage.
+## Maintenance
+Keep stable IDs, version visual contracts, curate fixtures by asset, and extend the backend only after validating authorization and source rights. Do not use synthetic displays as real model outputs. Add specialized map, data-grain and geometry contracts as verified sources become available.

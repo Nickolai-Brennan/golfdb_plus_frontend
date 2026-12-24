@@ -1,3 +1,4 @@
+import {specifications, type VisualKind} from './specs.ts';
 // Stable IDs follow the original master catalog order; never reuse retired IDs.
 const families = [
  ['Banners & Headers','Homepage hero banner|Tournament promotional banner|Featured player banner|Featured course banner|Live tournament banner|Upcoming tournament banner|Major championship banner|Breaking news banner|Scrolling news ticker|Membership promotional banner|API access banner|Shot Lab promotional banner|Caddy Zone promotional banner|Research announcement banner|Sponsor banner|Season kickoff banner|Season recap banner|Record-breaking performance banner'],
@@ -16,21 +17,18 @@ const families = [
  ['Specialty Collections & Showcases','Player card carousel|Tournament card carousel|Course card carousel|Featured model carousel|Weekly highlights collection|Best shots collection|Longest drives collection|Closest approaches collection|Longest putts collection|Best rounds collection|Career milestones collection|Rising stars collection|Legends of golf collection|Major champions collection|Historic performances collection|Season awards collection'],
 ] as const;
 
-export type AssetKind = 'hero'|'banner'|'schedule'|'countdown'|'player'|'trading'|'event'|'course'|'scorecard'|'leaderboard'|'ticker'|'shotmetrics'|'metric'|'trend'|'sg'|'tracer'|'dispersion'|'zone'|'rankings'|'forecast'|'range'|'article'|'formula'|'coverage'|'membership'|'collection';
-export type Span = 3|4|6|8|12;
-export type AssetDefinition = { id:string; name:string; family:string; categoryId:string; kind?:AssetKind; width:Span; status:'fixture-ready'|'planned'; version:string; dataSource:'fixture'|'unassigned' };
-const implementations: Record<string, [AssetKind, Span]> = {
- '01.01':['hero',12], '01.09':['banner',12], '02.01':['schedule',4], '02.06':['schedule',6], '02.08':['countdown',4],
- '03.01':['player',4], '03.04':['trading',4], '03.05':['trading',4], '04.01':['event',6], '05.01':['course',6], '05.05':['scorecard',6],
- '06.01':['leaderboard',6], '06.02':['ticker',12], '06.16':['shotmetrics',4], '07.01':['metric',3], '07.07':['trend',6], '07.09':['sg',4],
- '08.05':['tracer',8], '08.06':['dispersion',6], '08.07':['zone',6], '09.02':['rankings',4], '10.02':['forecast',6], '10.08':['range',6],
- '11.01':['article',4], '12.01':['formula',4], '12.10':['coverage',4], '13.01':['membership',4], '14.01':['collection',12],
-};
-export const assetRegistry: AssetDefinition[] = families.flatMap(([family,names],i)=>names.split('|').map((name,j)=>{
- const suffix = [i+1,j+1].map(n=>String(n).padStart(2,'0')).join('.');
- const implementation = implementations[suffix];
- return {id:'CA-'+suffix,name,family,categoryId:'CF-'+suffix.slice(0,2),kind:implementation?.[0],width:implementation?.[1]??4,
- status:implementation?'fixture-ready':'planned',version:implementation?'0.1.0':'0.0.0',dataSource:implementation?'fixture':'unassigned'};
+export type AssetKind=VisualKind;
+export type Span=3|4|6|8|12;
+export type DataBinding='schedule'|'health'|'custom';
+export type AssetDefinition={id:string;name:string;family:string;categoryId:string;kind:AssetKind;width:Span;status:'fixture-ready';version:string;dataSource:'fixture';bindings:DataBinding[]};
+const scheduleIds=new Set(['CA-01.02','CA-01.06','CA-02.01','CA-02.04','CA-02.05','CA-02.06','CA-02.07','CA-02.13','CA-14.02']);
+export const assetRegistry:AssetDefinition[]=families.flatMap(([family,names],i)=>names.split('|').map((name,j)=>{
+ const suffix=[i+1,j+1].map(n=>String(n).padStart(2,'0')).join('.'),id='CA-'+suffix;
+ const spec=specifications[id];
+ if(!spec)throw Error('Missing asset definition: '+id);
+ const kind=spec.kind;
+ return {id,name,family,categoryId:'CF-'+suffix.slice(0,2),kind,width:kind==='banner'?12:kind==='map'||kind==='flight'||kind==='surface'||kind==='chart'||kind==='table'||kind==='carousel'?6:4,
+ status:'fixture-ready',version:'0.2.0',dataSource:'fixture',bindings:['custom',...(scheduleIds.has(id)?['schedule' as const]:[]),...(id==='CA-13.05'?['health' as const]:[])]};
 }));
 export const readyAssets=assetRegistry.filter(a=>a.status==='fixture-ready');
 export const assetById=(id:string)=>assetRegistry.find(a=>a.id===id);

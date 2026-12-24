@@ -7,12 +7,16 @@
     "dev": "vite",
     "typecheck": "tsc --noEmit",
     "build": "tsc --noEmit && vite build",
-    "test": "node --experimental-strip-types --test src/health.test.ts src/component-assets/registry.test.ts src/component-assets/render.test.mjs",
+    "test": "node --experimental-strip-types --test src/health.test.ts src/component-assets/registry.test.ts src/component-assets/render.test.mjs src/component-assets/gateway.test.mjs",
     "preview": "vite preview",
     "storybook": "storybook dev -p 6006",
-    "build:storybook": "storybook build"
+    "build:storybook": "storybook build",
+    "test:browser": "node tests/asset-studio.browser.mjs"
   },
   "dependencies": {
+    "@codemirror/lang-javascript": "6.2.4",
+    "@codemirror/lang-json": "6.0.2",
+    "@uiw/react-codemirror": "4.25.3",
     "react": "19.2.0",
     "react-dom": "19.2.0"
   },
@@ -20,6 +24,7 @@
     "@storybook/react-vite": "10.1.10",
     "@types/react": "19.2.2",
     "@types/react-dom": "19.2.2",
+    "playwright": "1.62.1",
     "storybook": "10.1.10",
     "typescript": "5.9.3",
     "vite": "7.2.2"

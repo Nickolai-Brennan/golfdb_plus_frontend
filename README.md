@@ -28,9 +28,11 @@ A push to `main` calls the shared [GolfDB+ integrated stack workflow](https://gi
 
 ## Component Assets Library
 
-Open the **Assets** link or `/#/assets` for the catalog, visual gallery and local page builder. See [component asset documentation](docs/component-assets.md). All demonstrations are synthetic fixtures, not live statistics.
+Open the **Assets** link or `/#/assets` for the catalog, visual gallery and local page builder. See [component asset documentation](docs/component-assets.md). Demonstrations use synthetic fixtures by default; imported and backend data are labeled separately.
 
 ```bash
 npm run storybook
 npm run build:storybook
 ```
+
+V0.2 adds drag-and-drop composition, a CodeMirror editor, all 228 fixture-backed asset definitions, validated data imports and opt-in local schedule binding. See [data connection instructions](docs/component-assets.md#local-authorized-gateway-only). Production service tokens must never be exposed through browser environment variables.
