@@ -11,6 +11,14 @@ try{
  const errors=[];page.on('pageerror',e=>errors.push(e.message));page.setDefaultTimeout(10000);
  await page.goto('http://127.0.0.1:'+address.port+'/');
  await page.getByRole('link',{name:'Backstage'}).waitFor();
+ const protectedRequests=[];
+ page.on('request',r=>{if(new URL(r.url()).pathname==='/api/serving')protectedRequests.push(r.url())});
+ await page.getByRole('link',{name:'Data',exact:true}).click();
+ await page.getByRole('heading',{name:'Serving & Cache'}).waitFor();
+ await page.getByText('No authenticated session. No protected data is requested.').waitFor();
+ await page.getByRole('button',{name:'courses Proposed contract'}).click();
+ assert.equal(await page.getByRole('button',{name:'Refresh',exact:true}).isDisabled(),true);
+ assert.equal(protectedRequests.length,0);
  await page.getByRole('link',{name:'Assets',exact:true}).click();
  await page.getByRole('heading',{name:'Component Asset Library'}).waitFor();
  assert.equal(await page.locator('.ga-gallery-item').count(),24);

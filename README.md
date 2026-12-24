@@ -36,3 +36,10 @@ npm run build:storybook
 ```
 
 V0.2 adds drag-and-drop composition, a CodeMirror editor, all 228 fixture-backed asset definitions, validated data imports and opt-in local schedule binding. See [data connection instructions](docs/component-assets.md#local-authorized-gateway-only). Production service tokens must never be exposed through browser environment variables.
+
+## Serving & Cache
+
+Open **Data** or `/#/data` for authenticated catalog access and query-cache
+controls. The gateway and resource contracts are implemented; production
+identity-provider setup and upstream verification remain required.
+See [serving and cache configuration](docs/frontend-serving-cache.md).
