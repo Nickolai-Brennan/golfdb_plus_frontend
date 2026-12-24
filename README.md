@@ -25,3 +25,12 @@ in [golfdb_plus_backstage](https://github.com/Nickolai-Brennan/golfdb_plus_backs
 ## Full-stack verification
 
 A push to `main` calls the shared [GolfDB+ integrated stack workflow](https://github.com/Nickolai-Brennan/golfdb_plus_backstage/actions/workflows/stack-ci.yml) using this repository's exact commit. You can also run **Verify integrated GolfDB+ stack** manually. For coordinated pre-merge revisions, use the central workflow's explicit frontend/backend ref inputs. This is a read-only test workflow, not a production deployment.
+
+## Component Assets Library
+
+Open the **Assets** link or `/#/assets` for the catalog, visual gallery and local page builder. See [component asset documentation](docs/component-assets.md). All demonstrations are synthetic fixtures, not live statistics.
+
+```bash
+npm run storybook
+npm run build:storybook
+```
